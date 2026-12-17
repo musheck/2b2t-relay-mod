@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "${id}",
+  "version": "${version}",
+  "name": "${name}",
+  "description": "End-to-end encrypted 2b2t whispers through a 2B2T Relay when in-game messages are blocked.",
+  "authors": ["musheck"],
+  "contact": {
+    "sources": "https://github.com/musheck/2b2t-relay-mod"
+  },
+  "license": "GPL-3.0-only",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.musheck.relay.mod.RelayMod"]
+  },
+  "mixins": ["relay2b2t.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*"
+  }
+}
