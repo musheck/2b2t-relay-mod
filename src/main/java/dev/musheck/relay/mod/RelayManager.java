@@ -186,7 +186,18 @@ public final class RelayManager {
         @Override
         public void onNotice(String text) {
             RelayMod.LOG.info("relay: {}", text);
-            if (text.startsWith("blocked") || text.startsWith("dropped")) say(text);
+        }
+
+        @Override
+        public void onWarning(String text) {
+            RelayMod.LOG.warn("relay: {}", text);
+            say(text);
+        }
+
+        @Override
+        public void onBlocked(UUID from, String text) {
+            RelayMod.LOG.warn("relay: {}", text);
+            if (!isIgnored(from)) say(text);
         }
 
         @Override

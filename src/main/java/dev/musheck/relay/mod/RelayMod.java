@@ -107,13 +107,22 @@ public final class RelayMod implements ClientModInitializer {
                 })))
                 .then(literal("ignorelist").executes(c -> say(c, manager.config().ignored.isEmpty()
                         ? "nobody is ignored" : "ignored: " + String.join(", ", manager.config().ignored.keySet()))))
+                // Only needed for a device that is not Mojang-verified: the player names the exact
+                // device, after comparing safety numbers with its owner.
                 .then(literal("trust").then(argument("player", StringArgumentType.word())
-                        .executes(c -> withClient(c, (rc, uuid) -> rc.trust(uuid).thenApply(p ->
-                                "trusting " + p.devices().size() + " device(s) of " + p.name())))))
+                        .executes(c -> devices(c, StringArgumentType.getString(c, "player")))
+                        .then(argument("device", StringArgumentType.word())
+                                .executes(c -> withClient(c, (rc, uuid) -> rc.trust(uuid, StringArgumentType.getString(c, "device"))
+                                        .thenApply(id -> "now using device " + id + " of " + StringArgumentType.getString(c, "player")
+                                                + ". Messages from it are marked as not Mojang-verified."))))))
+                .then(literal("untrust").then(argument("player", StringArgumentType.word())
+                        .executes(c -> withClient(c, (rc, uuid) -> CompletableFuture.completedFuture(
+                                "removed your trust for " + rc.untrust(uuid) + " device(s) of " + StringArgumentType.getString(c, "player"))))))
                 .then(literal("verify").then(argument("player", StringArgumentType.word())
                         .executes(c -> withClient(c, (rc, uuid) -> rc.safetyNumber(uuid).thenApply(n ->
                                 "safety number with " + StringArgumentType.getString(c, "player") + ": " + n
-                                        + "\ncompare it with them; it is the same on both sides")))))
+                                        + "\nCompare it with them outside the relay (voice, Discord). It is the same for both of"
+                                        + " you; if it differs, do not trust any unverified device.")))))
                 .then(literal("devices")
                         .executes(c -> devices(c, null))
                         .then(argument("player", StringArgumentType.word())
@@ -129,12 +138,18 @@ public final class RelayMod implements ClientModInitializer {
                 manager.say(cause(t).getMessage());
                 return;
             }
-            StringBuilder sb = new StringBuilder(p.name()).append(":");
+            StringBuilder sb = new StringBuilder(p.name()).append(p.devices().isEmpty() ? ": no devices on this relay" : ":");
+            boolean unused = false;
             for (Pins.Decision d : p.devices()) {
-                sb.append("\n  ").append(dev.musheck.relay.core.Codec.b64(d.bundle().device()))
-                        .append(d.trust() == dev.musheck.relay.core.Bundle.Trust.VERIFIED ? " verified" : " unverified")
-                        .append(d.accepted() ? ", trusted" : ", NOT trusted")
+                sb.append("\n  ").append(RelayClient.shortId(d.bundle().device()))
+                        .append(d.trust() == dev.musheck.relay.core.Bundle.Trust.VERIFIED ? "  Mojang-verified" : "  NOT verified")
+                        .append(d.accepted() ? ", used" : ", NOT used")
                         .append(d.note() == null ? "" : " (" + d.note() + ")");
+                unused |= !d.accepted();
+            }
+            if (unused) {
+                sb.append("\nTo use a device that is not verified: /relay verify ").append(p.name())
+                        .append(", then /relay trust ").append(p.name()).append(" <device>");
             }
             manager.say(sb.toString());
         });
