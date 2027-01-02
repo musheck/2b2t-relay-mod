@@ -9,6 +9,9 @@ for when in-game whispers are blocked. Client-side only.
   is in the tab list and connected to the relay, the message goes through the relay, encrypted on
   your PC for their devices only. Otherwise it is sent in-game as normal.
 - Relay messages look exactly like 2b2t whispers, with a ✉ in front (hover it for details).
+- Messages are for players who are around. If the other player is not connected, a message waits
+  for up to 15 minutes (at most 10 per sender) and is discarded after that. Anything that arrives
+  more than 15 minutes after it was sent is not shown.
 - Your login is checked with Mojang the same way a server checks it. Your access token is only
   given to the game's own Mojang login library, never to the relay.
 
